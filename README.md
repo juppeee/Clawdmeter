@@ -1,3 +1,9 @@
+> **Looking for the Claude Session Browser firmware?** It is on
+> [`csb-buddy-eigen`](https://github.com/juppeee/Clawdmeter/tree/csb-buddy-eigen),
+> this fork's default branch. This branch (`csb-buddy`) is Hermann's firmware
+> as of 2026-11-19 and does not take the animation from the Session Browser.
+> Session Browser 1.8.0 and earlier link here.
+
 # Clawdmeter
 
 [![As featured on TechCrunch](https://img.shields.io/badge/As%20featured%20on-TechCrunch-0A9E01?style=for-the-badge&logo=techcrunch&logoColor=white)](https://techcrunch.com/2026/05/14/clawdmeter-turns-your-claude-code-usage-stats-into-a-tiny-desktop-dashboard/)
