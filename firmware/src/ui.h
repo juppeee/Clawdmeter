@@ -57,3 +57,7 @@ struct UiTouchKeys {
     void (*hold_end)(uint32_t held_ms);   // that finger lifted; held_ms from first contact
 };
 void ui_set_touch_keys(const UiTouchKeys* keys);
+
+// Keep the usage panels visible for a minute regardless of BLE state, so a
+// canned payload from the `demo` serial command can be looked at with no host.
+void ui_demo_hold(void);

@@ -23,6 +23,11 @@
 >   when the Session Browser names one. The art is
 >   [claudepix](https://claudepix.vercel.app) work, reworked and partly
 >   redrawn for this set.
+> - **A usage screen for accounts with only one limit.** Some plans have no
+>   5-hour window. The Session Browser says so (`lim`: `"w"` weekly only, `"s"`
+>   5-hour only; or `acct`: `"week"`), and the device then shows that one limit
+>   on top and how far through its window you are below, instead of a 5-hour
+>   meter stuck at 0 %. With both windows nothing changes.
 > - **A fixed 90° rotation** on the C6-2.16, because I mount mine with the
 >   buttons on top. Upstream had rotation disabled on this board at the time;
 >   enabling it revealed that bitmaps larger than the strip buffer were drawn
