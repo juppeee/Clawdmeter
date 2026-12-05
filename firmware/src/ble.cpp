@@ -526,9 +526,25 @@ const char* ble_get_data(void) {
     return rx_buf;
 }
 
+static int power_charging = -1;   // -1 = not known yet
+static int power_usb      = -1;
+
+void ble_set_power_state(bool charging, bool usb) {
+    power_charging = charging ? 1 : 0;
+    power_usb      = usb ? 1 : 0;
+}
+
 void ble_send_ack(void) {
     if (state == BLE_STATE_CONNECTED && tx_char) {
-        tx_char->setValue("{\"ack\":true}");
+        if (power_charging < 0) {
+            tx_char->setValue("{\"ack\":true}");
+        } else {
+            char buf[48];
+            snprintf(buf, sizeof(buf), "{\"ack\":true,\"chg\":%s,\"usb\":%s}",
+                     power_charging ? "true" : "false",
+                     power_usb ? "true" : "false");
+            tx_char->setValue(buf);
+        }
         tx_char->notify();
     }
 }

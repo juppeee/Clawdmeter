@@ -30,6 +30,10 @@ void ble_send_nack(void);
 void ble_request_refresh(void);
 
 void ble_set_battery_level(int pct);
+// Power state reported in every ack ("chg": charging, "usb": cable in), so a
+// host can show more than the percentage. Hosts that don't read acks never
+// see it; the payload they send is unchanged.
+void ble_set_power_state(bool charging, bool usb);
 
 // BLE HID keyboard
 void ble_keyboard_press(uint8_t key, uint8_t modifier);
