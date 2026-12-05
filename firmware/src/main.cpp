@@ -699,6 +699,20 @@ void loop() {
         ui_update_battery(pct, charging);
     }
 
+    // Charging state for the host: it rides along in every ack. When it
+    // changes, ask the host for fresh data right away, so the ack that says
+    // so arrives now rather than with the next regular update.
+    static int  power_known = 0;     // 0 = nothing reported yet
+    static bool last_chg_sent = false, last_usb_sent = false;
+    bool usb_now = power_hal_is_vbus_in();
+    if (!power_known || charging != last_chg_sent || usb_now != last_usb_sent) {
+        ble_set_power_state(charging, usb_now);
+        if (power_known) ble_request_refresh();
+        power_known   = 1;
+        last_chg_sent = charging;
+        last_usb_sent = usb_now;
+    }
+
     // Cable in / out gets a short animation. Driven by VBUS rather than the
     // charging flag, which also drops when the battery reaches full with the
     // cable still in — that would play the unplug sequence for nothing.
