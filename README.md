@@ -65,6 +65,16 @@
 >
 > Everything else about flashing is unchanged from upstream.
 >
+> **About the daemons further down.** They read Claude Code's OAuth token
+> (`.credentials.json` or the macOS Keychain) and send their own request to
+> the Anthropic API every minute to read the usage. Claude Code's
+> [terms](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use)
+> don't allow third-party tools to use plan credentials that way, and
+> Anthropic may enforce that without notice — running them can put your
+> account at risk. They are Hermann's code and stay unchanged here. On
+> Windows, use the Session Browser instead: it gets the same numbers from
+> Claude Code's own status line and never touches the token.
+>
 > Anything broken here is my doing, not Hermann's — open an issue
 > [on the fork](https://github.com/juppeee/Clawdmeter/issues), not on his
 > tracker.
