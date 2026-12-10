@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""Ergaenzt splash_animations.h um die Animationen des Claude Session Browser.
+"""Adds the Claude Session Browser's animations to splash_animations.h.
 
-Hermanns Splash-Animationen und der Buddy im Claude Session Browser stammen
-aus derselben Quelle (claudepix, 20x20, Palette mit 10 Farben, 400 Zellen pro
-Frame). Zehn Animationen gibt es deshalb schon namensgleich in der Firmware --
-diese fuenf fehlen und werden hier aus claude_sessions.py nachgezogen:
+Hermann's splash animations and the buddy in the Claude Session Browser come
+from the same source (claudepix, 20x20, a palette of 10 colours, 400 cells per
+frame). Ten animations therefore already exist under the same name in the
+firmware -- these five are missing and are brought over from
+claude_sessions.py here:
 
     done, think, write, allow, limit
 
-Absichtlich ein eigenes Skript und kein Eingriff von Hand: splash_animations.h
-ist generiert, und der Block muss sich neu erzeugen lassen wenn sich die
-Sprites im Session Browser aendern. Der Lauf ist idempotent -- ein bereits
-vorhandener Block wird zuerst entfernt.
+Deliberately a script of its own and not a change by hand:
+splash_animations.h is generated, and the block has to be reproducible when
+the sprites in the Session Browser change. The run is idempotent -- an
+existing block is removed first.
 
-Aufruf:
-    python tools/add_csb_anims.py [--csb PFAD_ZU_claude_sessions.py]
+Usage:
+    python tools/add_csb_anims.py [--csb PATH_TO_claude_sessions.py]
 """
 import argparse
 import importlib.util
@@ -22,17 +23,20 @@ import os
 import re
 import sys
 
-# Uebernommen wird ALLES was der Session Browser kennt - auch Namen die es
-# upstream schon gibt. Beide Seiten stammen zwar aus claudepix, aber aus
-# verschiedenen Staenden: "work coding" hat dort 18 Frames, upstream 23,
-# "expression sleep" 5 gegen 24. Gleicher Name, andere Bewegung - auf dem
-# Geraet lief dann sichtbar etwas anderes als auf dem Desktop.
+# EVERYTHING the Session Browser knows is taken over - also names that
+# already exist upstream. Both sides come from claudepix, but from different
+# versions: "work coding" has 18 frames there, 23 upstream, "expression
+# sleep" 5 against 24. Same name, different movement - the device then
+# visibly ran something other than the desktop.
 #
-# Was der Buddy nicht kennt (die DJ-Animationen) bleibt unangetastet.
+# What the buddy doesn't know (the DJ animations) stays untouched.
+#
+# The BEGIN/END markers stay as they are: the script finds the block it
+# generated earlier by them.
 
-# Der Session Browser kennt keine Haltezeiten pro Frame -- sein Buddy laeuft
-# mit fester Rate (_FRAME_MS). Dieselbe Rate hier, sonst laufen dieselben
-# Animationen auf Desktop und Geraet unterschiedlich schnell.
+# The Session Browser has no hold times per frame -- its buddy runs at a
+# fixed rate (_FRAME_MS). The same rate here, otherwise the same animations
+# run at different speeds on the desktop and the device.
 FRAME_MS = 180
 
 BEGIN = "// ==== CSB-ANIMATIONEN ANFANG (tools/add_csb_anims.py) ===="
@@ -42,7 +46,7 @@ DEFAULT_CSB = str(__import__("pathlib").Path.home() / "claude-session-browser" /
 
 
 def rgb565(hex_color: str) -> int:
-    """'#RRGGBB' -> RGB565. Gleiche Rechnung wie in tools/convert_to_c.js."""
+    """'#RRGGBB' -> RGB565. Same calculation as in tools/convert_to_c.js."""
     h = hex_color.lstrip("#")
     r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
     return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
@@ -125,7 +129,7 @@ def main() -> int:
     with open(path, encoding="utf-8") as fh:
         src = fh.read()
 
-    # Frueheren Block entfernen, damit wiederholte Laeufe nicht anhaeufen.
+    # Remove the earlier block so repeated runs don't pile up.
     src = re.sub(re.escape(BEGIN) + r".*?" + re.escape(END) + r"\n?",
                  "", src, flags=re.S)
 
@@ -137,20 +141,20 @@ def main() -> int:
         return 1
     rows = m.group(2)
 
-    # Eigene Zeilen (Kategorie "Session Browser") rauswerfen: bei einem
-    # erneuten Lauf sollen geaenderte Sprites uebernommen werden, nicht
-    # uebersprungen. Uebrig bleiben nur die Zeilen von upstream.
+    # Drop our own rows (category "Session Browser"): on another run changed
+    # sprites should be taken over, not skipped. Only the upstream rows
+    # remain.
     upstream = [ln for ln in rows.splitlines()
                 if ln.strip() and '"Session Browser"' not in ln]
 
-    # Kategorie je Name merken - eine ersetzte Animation soll in derselben
-    # Rubrik bleiben, nicht auf einmal unter "Session Browser" auftauchen.
+    # Remember the category per name - a replaced animation should stay in
+    # the same section, not suddenly show up under "Session Browser".
     cats = dict(re.findall(r'\{"([^"]+)",\s*"([^"]+)"', "\n".join(upstream)))
 
-    # Namen, die der Buddy kennt, kommen jetzt von ihm. Die Zeile von
-    # upstream fliegt raus, sonst stuende der Name zweimal in der Tabelle.
-    todo = [n for n in anims if n in cats]           # ersetzt
-    todo += [n for n in anims if n not in cats]      # neu dazu
+    # Names the buddy knows now come from it. The upstream row goes,
+    # otherwise the name would be in the table twice.
+    todo = [n for n in anims if n in cats]           # replaced
+    todo += [n for n in anims if n not in cats]      # new
     replaced = [n for n in todo if n in cats]
     keep = [ln for ln in upstream
             if re.match(r'\s*\{"([^"]+)"', ln)
@@ -166,8 +170,8 @@ def main() -> int:
         new_rows.append(r)
 
     block = (BEGIN + "\n"
-             + "// Aus claude_sessions.py (BUDDY_ANIMS) erzeugt. Nicht von Hand\n"
-             + "// aendern - stattdessen tools/add_csb_anims.py erneut laufen lassen.\n"
+             + "// Generated from claude_sessions.py (BUDDY_ANIMS). Do not edit by\n"
+             + "// hand - run tools/add_csb_anims.py again instead.\n"
              + "\n".join(defs) + "\n" + END)
 
     total = base_count + len(todo)
