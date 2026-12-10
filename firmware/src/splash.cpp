@@ -118,9 +118,9 @@ static uint8_t         prev_cells[GRID * GRID];
 static const uint16_t* prev_palette = NULL;
 static bool            prev_valid   = false;
 static bool            force_full   = false;  // repaint everything on the next render
-// Zaehlt abgeschlossene LVGL-Durchlaeufe (hochgezaehlt aus dem Flush-Callback).
-// splash_show merkt sich den Stand und wartet auf eine Aenderung, bevor es
-// wieder direkt auf den Panel malt.
+// Counts finished LVGL refreshes (incremented from the flush callback).
+// splash_show remembers the count and waits for it to change before it
+// draws straight to the panel again.
 static volatile uint32_t refresh_seq = 0;
 static uint32_t          wait_seq      = 0;
 static uint32_t          wait_until_ms = 0;
@@ -376,13 +376,13 @@ void splash_tick(void) {
     if (ui_pair_overlay_active()) return;
 
 #if SPLASH_DIRECT_DRAW
-    // Voller Neuaufbau nach dem Wiederanzeigen — erst wenn LVGL einen
-    // kompletten Durchlauf abgeschlossen hat, sonst uebermalen die restlichen
-    // schwarzen Streifen den halben Buddy.
+    // Full redraw after showing again - only once LVGL has finished a
+    // complete refresh, otherwise the remaining black strips paint over
+    // half the buddy.
     //
-    // Die Notbremse ist noetig, weil ohne Aenderung auch kein Durchlauf
-    // stattfindet: haette LVGL nichts neu zu zeichnen, wuerde refresh_seq nie
-    // hochgehen und der Splash bliebe fuer immer leer.
+    // The emergency brake is needed because without a change there is no
+    // refresh either: if LVGL had nothing to redraw, refresh_seq would never
+    // go up and the splash would stay empty for good.
     if (force_full && (refresh_seq != wait_seq
                        || (int32_t)(millis() - wait_until_ms) >= 0)) {
         const splash_anim_def_t *fa = &splash_anims[cur_anim];
@@ -500,7 +500,7 @@ void splash_request_full_redraw(void) {
     // trouble.
     force_full    = true;
     wait_seq      = refresh_seq;
-    wait_until_ms = millis() + 250;   // Notbremse, siehe splash_tick
+    wait_until_ms = millis() + 250;   // emergency brake, see splash_tick
 #endif
 }
 
