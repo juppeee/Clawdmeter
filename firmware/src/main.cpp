@@ -38,7 +38,7 @@ static UsageData usage = {};
 static uint16_t* buf1 = nullptr;
 static uint16_t* buf2 = nullptr;
 
-// Abstecher vom Splash auf die Auslastungszahlen: alle EVERY fuer SHOW lang.
+// Detour from the splash to the usage numbers: every EVERY for SHOW long.
 #define USAGE_PEEK_EVERY_MS  (5UL * 60UL * 1000UL)
 #define USAGE_PEEK_SHOW_MS   (60UL * 1000UL)
 
@@ -81,8 +81,8 @@ static void my_flush_cb(lv_display_t* disp, const lv_area_t* area, uint8_t* px_m
     }
 #endif
     display_hal_draw_bitmap(area->x1, area->y1, w, h, (uint16_t*)px_map);
-    // Letzter Streifen eines Durchlaufs: der Splash wartet darauf, bevor er
-    // nach einem Screenwechsel wieder direkt auf den Panel malt.
+    // Last strip of a refresh: the splash waits for it before it draws
+    // straight to the panel again after a screen change.
     if (lv_display_flush_is_last(disp)) splash_note_refresh_done();
     lv_display_flush_ready(disp);
 }
@@ -637,16 +637,16 @@ void loop() {
         pair_tick();
     }
 
-    // ---- Zwischendurch die Zahlen zeigen ----
-    // Wer den Clawd als Animation laufen laesst, will trotzdem ab und zu
-    // sehen wie es um die Auslastung steht. Alle USAGE_PEEK_EVERY_MS also
-    // fuer USAGE_PEEK_SHOW_MS auf den Usage-Screen und wieder zurueck.
+    // ---- Show the numbers now and then ----
+    // Someone who leaves Clawd running as an animation still wants to see
+    // now and then where usage stands. So every USAGE_PEEK_EVERY_MS switch
+    // to the usage screen for USAGE_PEEK_SHOW_MS and back again.
     //
-    // Bewusst nur aus dem Splash heraus und nur solange der Nutzer nicht
-    // selbst umschaltet: ein Tastendruck waehrend des Abstechers beendet ihn,
-    // und wer laenger freiwillig auf den Zahlen steht, faengt danach mit
-    // vollem Abstand wieder an - sonst wechselt das Ding vor der Nase hin
-    // und her.
+    // Deliberately only from the splash and only while the user doesn't
+    // switch themselves: a button press during the detour ends it, and
+    // whoever stays on the numbers longer by choice starts again with the
+    // full interval afterwards - otherwise the thing would flip back and
+    // forth in front of you.
     {
         static uint32_t peek_ref_ms = 0;
         static bool     peeking     = false;
@@ -654,10 +654,10 @@ void loop() {
         const screen_t cur    = ui_get_current_screen();
 
         if (idle_is_asleep()) {
-            peek_ref_ms = now_ms;          // im Schlaf laeuft die Uhr nicht
+            peek_ref_ms = now_ms;          // the clock doesn't run while asleep
             peeking = false;
         } else if (peeking) {
-            if (cur != SCREEN_USAGE) {     // Nutzer hat selbst umgeschaltet
+            if (cur != SCREEN_USAGE) {     // the user switched themselves
                 peeking = false;
                 peek_ref_ms = now_ms;
             } else if (now_ms - peek_ref_ms >= USAGE_PEEK_SHOW_MS) {
@@ -667,7 +667,7 @@ void loop() {
                 Serial.println("peek: zurueck zu den Animationen");
             }
         } else if (cur != SCREEN_SPLASH) {
-            peek_ref_ms = now_ms;          // steht ohnehin auf den Zahlen
+            peek_ref_ms = now_ms;          // already on the numbers
         } else if (now_ms - peek_ref_ms >= USAGE_PEEK_EVERY_MS) {
             peeking = true;
             peek_ref_ms = now_ms;
